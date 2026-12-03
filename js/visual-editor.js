@@ -5,7 +5,7 @@
 import { appState } from './state.js';
 import { MapPicker } from './map-picker.js';
 import { showToast, parseMarkdown } from './utils.js';
-import { markerColors } from './config.js';
+import { markerColors, addBasemapLayer } from './config.js';
 
 export const VisualEditor = (function() {
     // State
@@ -132,7 +132,8 @@ export const VisualEditor = (function() {
         el.planDateFrom.value = formatDateForInput(plan.dateFrom);
         el.planDateTo.value = formatDateForInput(plan.dateTo);
 
-        // Clear stops list
+        // Release WebGL contexts before wiping the list
+        destroyMinimapsIn(ctx);
         el.stopsList.innerHTML = '';
 
         if (plan.stops && plan.stops.length > 0) {
@@ -448,6 +449,7 @@ export const VisualEditor = (function() {
     // Remove stop item
     function removeStopItem(ctx, item) {
         saveUndoState(ctx);
+        destroyMinimap(item);
         item.remove();
 
         const el = elements[ctx];
@@ -486,6 +488,43 @@ export const VisualEditor = (function() {
         debouncedSync(ctx);
     }
 
+    // Browsers cap simultaneous WebGL contexts (~8–16). Keep a few live
+    // minimaps and always release them on collapse/close/remove.
+    const MAX_LIVE_MINIMAPS = 6;
+
+    function destroyMinimap(item) {
+        const minimapContainer = item?.querySelector('.stop-minimap');
+        if (!minimapContainer) return;
+        const map = minimapContainer._leafletMap;
+        if (map) {
+            try {
+                map.remove();
+            } catch (e) {
+                // already removed
+            }
+        }
+        minimapContainer._leafletMap = null;
+        minimapContainer._leafletMarker = null;
+        minimapContainer.dataset.initialized = 'false';
+    }
+
+    function destroyMinimapsIn(ctx) {
+        const el = elements[ctx];
+        if (!el?.stopsList) return;
+        el.stopsList.querySelectorAll('.stop-item').forEach(destroyMinimap);
+    }
+
+    function evictExcessMinimaps(keepItem) {
+        const live = Array.from(document.querySelectorAll('.stop-minimap[data-initialized="true"]'))
+            .filter(container => container._leafletMap && container.closest('.stop-item') !== keepItem);
+        const overflow = live.length + 1 - MAX_LIVE_MINIMAPS;
+        if (overflow <= 0) return;
+        live.slice(0, overflow).forEach(container => {
+            const item = container.closest('.stop-item');
+            if (item) destroyMinimap(item);
+        });
+    }
+
     // Initialize or update minimap for a stop item
     function initMinimap(item) {
         const minimapContainer = item.querySelector('.stop-minimap');
@@ -500,6 +539,7 @@ export const VisualEditor = (function() {
 
         // Check if coordinates are valid
         if (isNaN(lat) || isNaN(lng)) {
+            destroyMinimap(item);
             minimapContainer.style.display = 'none';
             if (placeholder) placeholder.style.display = 'block';
             return;
@@ -516,7 +556,10 @@ export const VisualEditor = (function() {
             if (minimapContainer._leafletMarker) {
                 minimapContainer._leafletMarker.setLatLng([lat, lng]);
             }
+            setTimeout(() => minimapContainer._leafletMap?.invalidateSize(), 100);
         } else {
+            evictExcessMinimaps(item);
+
             // Initialize new map
             const map = L.map(minimapContainer, {
                 dragging: false,
@@ -529,10 +572,7 @@ export const VisualEditor = (function() {
                 attributionControl: false
             }).setView([lat, lng], 12);
 
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-                subdomains: 'abcd',
-                maxZoom: 19
-            }).addTo(map);
+            addBasemapLayer(map);
 
             const marker = L.marker([lat, lng]).addTo(map);
 
@@ -540,7 +580,7 @@ export const VisualEditor = (function() {
             minimapContainer._leafletMarker = marker;
             minimapContainer.dataset.initialized = 'true';
 
-            // Fix map size after display
+            // Fix map size after display (modal / accordion may still be settling)
             setTimeout(() => map.invalidateSize(), 100);
         }
     }
@@ -563,12 +603,14 @@ export const VisualEditor = (function() {
             content.hidden = true;
             item.classList.remove('expanded');
             toggle?.setAttribute('aria-expanded', 'false');
+            destroyMinimap(item);
         }
     }
 
     // Render empty state
     function renderEmptyState(ctx) {
         const el = elements[ctx];
+        destroyMinimapsIn(ctx);
         el.stopsList.innerHTML = `
             <div class="stops-list-empty">
                 Žádné zastávky. Klikněte na "Přidat zastávku" pro začátek.
@@ -915,6 +957,14 @@ export const VisualEditor = (function() {
         el.visualEditor.style.display = mode === 'visual' ? 'block' : 'none';
         el.codeEditor.classList.toggle('active', mode === 'code');
 
+        if (mode === 'code') {
+            destroyMinimapsIn(ctx);
+        } else {
+            el.stopsList?.querySelectorAll('.stop-item.expanded').forEach(item => {
+                setTimeout(() => initMinimap(item), 50);
+            });
+        }
+
         return true;
     }
 
@@ -1044,6 +1094,7 @@ export const VisualEditor = (function() {
         hasUnsavedChanges,
         clearDraft,
         switchMode,
+        destroyMaps: destroyMinimapsIn,
         getCurrentMode: (ctx) => currentMode[ctx]
     };
 })();

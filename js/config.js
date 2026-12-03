@@ -52,6 +52,21 @@ export const lang = 'cs';
 // Marker colors palette (shared between map and visual editor)
 export const markerColors = ['#E07A5F', '#F2CC8F', '#81B29A', '#3D405B', '#E07A5F', '#81B29A', '#3D405B', '#C45D45'];
 
+// OpenFreeMap Liberty — closest public no-key style to the former CARTO Voyager look.
+// Attribution is required; MapLibre may also pull it from the style once loaded.
+export const mapStyleUrl = 'https://tiles.openfreemap.org/styles/liberty';
+export const mapAttribution =
+    '<a href="https://openfreemap.org/" target="_blank">OpenFreeMap</a> ' +
+    '<a href="https://www.openmaptiles.org/" target="_blank">&copy; OpenMapTiles</a> ' +
+    '<a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>';
+
+export function addBasemapLayer(map) {
+    return L.maplibreGL({
+        style: mapStyleUrl,
+        attributionControl: { customAttribution: mapAttribution }
+    }).addTo(map);
+}
+
 export function t(key, params = {}) {
     const keys = key.split('.');
     let value = translations[lang];

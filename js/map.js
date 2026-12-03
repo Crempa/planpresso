@@ -3,7 +3,7 @@
 // =====================
 
 import { appState } from './state.js';
-import { t, markerColors } from './config.js';
+import { t, markerColors, addBasemapLayer } from './config.js';
 import {
     formatDateCzech,
     formatNights,
@@ -75,11 +75,7 @@ export function createCurvedPath(start, end) {
 export function initMap() {
     appState.leafletMap = L.map('map').setView([50, 15], 5);
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: 'abcd',
-        maxZoom: 19
-    }).addTo(appState.leafletMap);
+    addBasemapLayer(appState.leafletMap);
 }
 
 // Render plan

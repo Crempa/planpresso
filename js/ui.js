@@ -90,6 +90,7 @@ export function setupEventHandlers() {
         }
 
         VisualEditor.clearDraft('input');
+        VisualEditor.destroyMaps('input');
         hideModal(elements.inputModal);
         renderPlan(plan);
     });
@@ -104,6 +105,7 @@ export function setupEventHandlers() {
             ]
         };
         VisualEditor.clearDraft('input');
+        VisualEditor.destroyMaps('input');
         hideModal(elements.inputModal);
         renderPlan(example);
     });
@@ -253,17 +255,10 @@ export function setupEventHandlers() {
         elements.exportDropdown.classList.remove('open');
         showToast(t('toast.exportStarted'));
 
-        // Wait for all tiles to load
-        const mapEl = document.getElementById('map');
-        await new Promise(resolve => {
-            const checkTiles = () => {
-                const tiles = mapEl.querySelectorAll('.leaflet-tile');
-                const loading = Array.from(tiles).filter(t => !t.complete);
-                if (loading.length === 0) resolve();
-                else setTimeout(checkTiles, 100);
-            };
-            checkTiles();
-        });
+        // Raster tiles used to expose .leaflet-tile images; the OpenFreeMap
+        // basemap is a WebGL canvas, so just give it a short moment to paint.
+        // PNG export of the vector map is known-degraded and not fixed here.
+        await new Promise(r => setTimeout(r, 400));
 
         // Short pause for rendering to complete
         await new Promise(r => setTimeout(r, 300));
@@ -324,6 +319,7 @@ export function setupEventHandlers() {
             }
         }
         VisualEditor.clearDraft('editor');
+        VisualEditor.destroyMaps('editor');
         hideModal(elements.editorModal);
     });
 
@@ -350,6 +346,7 @@ export function setupEventHandlers() {
         }
 
         VisualEditor.clearDraft('editor');
+        VisualEditor.destroyMaps('editor');
         hideModal(elements.editorModal);
         renderPlan(plan);
         showToast(t('toast.saved'));
