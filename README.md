@@ -97,7 +97,7 @@ See [examples/malaysia-trip.json](examples/malaysia-trip.json) for a complete ex
 - [Ace Editor](https://ace.c9.io/) - JSON editor with syntax highlighting
 - [LZString](https://pieroxy.net/blog/pages/lz-string/index.html) - URL compression for sharing
 - [html2canvas](https://html2canvas.hertzen.com/) - PNG export functionality
-- [CartoDB Voyager](https://carto.com/basemaps/) - Beautiful light map tiles
+- [OpenFreeMap](https://openfreemap.org/) (Liberty) - Vector map tiles, no API key
 - [Inter Font](https://rsms.me/inter/) - Clean typography
 
 ## Contributing
@@ -113,7 +113,7 @@ Contributions are welcome! Here's how you can help:
 ## Acknowledgments
 
 - [Leaflet](https://leafletjs.com/) team for the amazing mapping library
-- [CARTO](https://carto.com/) for the beautiful Voyager map tiles
+- [OpenFreeMap](https://openfreemap.org/) for the Liberty basemap
 - [pieroxy](https://github.com/pieroxy) for LZString compression library
 - [Niklas von Hertzen](https://hertzen.com/) for html2canvas
 - [Ace](https://ace.c9.io/) team for the code editor

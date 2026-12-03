@@ -2,6 +2,8 @@
 // Map Picker Module
 // =====================
 
+import { addBasemapLayer } from './config.js';
+
 export const MapPicker = (function() {
     let overlay = null;
     let pickerMap = null;
@@ -39,11 +41,7 @@ export const MapPicker = (function() {
 
         // Initialize map
         pickerMap = L.map('pickerMap').setView([50, 15], 5);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-            subdomains: 'abcd',
-            maxZoom: 19
-        }).addTo(pickerMap);
+        addBasemapLayer(pickerMap);
 
         // Map click handler
         pickerMap.on('click', (e) => {
